@@ -792,7 +792,7 @@ export default function QuizCompetition() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-100 p-4">
       <div className="max-w-7xl mx-auto">
         {/* Header with Progress */}
-        <div className="bg-white rounded-lg shadow p-4 mb-4">
+        <div className="bg-white] rounded-lg shadow p-4 mb-4">
           <div className="flex flex-col lg:flex-row justify-between items-center space-y-3 lg:space-y-0">
             <div className="text-center lg:text-left">
               <img src="/og-image.png" alt="OG Image" className="h-12 w-32 object-contain mx-auto lg:mx-0" />
@@ -841,7 +841,7 @@ export default function QuizCompetition() {
           {teamScores.map((team, index) => (
             <Card
               key={team.id}
-              className={`${index === gameState.currentTeamIndex ? "ring-4 ring-blue-400 ring-opacity-50" : ""} transition-all duration-300`}
+              className={`${index === gameState.currentTeamIndex ? "ring-4 ring-blue-600 ring-opacity-50" : ""} transition-all duration-300`}
             >
               <CardContent className="p-4 text-center">
                 <div
@@ -851,7 +851,7 @@ export default function QuizCompetition() {
                 </div>
                 <h3 className="font-semibold text-lg">{team.name}</h3>
                 <div className="text-2xl font-bold text-indigo-600">{team.score}</div>
-                <p className="text-sm text-gray-500">points</p>
+                <p className="text-sm text-black">points</p>
               </CardContent>
             </Card>
           ))}
@@ -872,7 +872,7 @@ export default function QuizCompetition() {
                   className={`p-6 h-auto text-left justify-start ${getButtonColor(index)} text-white transition-all duration-300`}
                   variant="default"
                 >
-                  <span className="font-bold text-lg mr-3 bg-white bg-opacity-20 rounded-full w-8 h-8 flex items-center justify-center">
+                  <span className="font-bold text-lg mr-3 bg-grey-200 bg-opacity-20 rounded-full w-8 h-8 flex items-center justify-center">
                     {String.fromCharCode(65 + index)}
                   </span>
                   <span className="text-base">{option}</span>
@@ -886,7 +886,7 @@ export default function QuizCompetition() {
                 onClick={handleSkip}
                 disabled={gameState.showAnswer || !gameState.isTimerRunning}
                 variant="outline"
-                className="border-amber-500 text-amber-700 hover:bg-amber-50 font-semibold"
+                className="border-amber-900 text-amber-700 hover:bg-amber-50 font-semibold"
               >
                 <SkipForward className="mr-2 h-4 w-4" />
                 {gameState.passCount < 3 ? "Pass Question to Next Team" : "Skip Question"}
@@ -897,8 +897,8 @@ export default function QuizCompetition() {
               <div className="mt-6 p-4 bg-slate-100 rounded-lg">
                 <div className="flex items-center space-x-2 mb-2">
                   {gameState.selectedAnswer === currentQuestion.correctAnswer ? (
-                    <div className="flex items-center text-green-600">
-                      <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center mr-2">
+                    <div className="flex items-center text-green-700">
+                      <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center mr-2">
                         <span className="text-white text-sm">✓</span>
                       </div>
                       <span className="font-semibold">
