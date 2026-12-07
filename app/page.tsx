@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { Trophy, Users, Target, Timer } from "lucide-react"
+import { Trophy, Users, Target, Timer, SkipForward } from "lucide-react"
 import ogimage from '/public/og-image.png'
 
 interface Question {
@@ -30,9 +30,9 @@ interface GameState {
   isTimerRunning: boolean
   selectedAnswer: number | null
   showAnswer: boolean
+  isSkipped: boolean
   gamePhase: "setup" | "playing" | "finished"
 }
-
 
 export const questions: Question[] = [
   // ================= MATHS (1 - 10) =================
@@ -180,7 +180,7 @@ export const questions: Question[] = [
   },
   {
     id: 24,
-    question: "Which district of Nepal is famously known as the 'Queen of Hills' (or 'Shree Antu' / 'Illam'—which district has Kanyam and Shree Antu)?",
+    question: "Which district of Nepal is famously known as the 'Queen of Hills' (which district has Kanyam and Shree Antu)?",
     options: ["Jhapa", "Ilam", "Dhankuta", "Taplejung", "Panchthar"],
     correctAnswer: 1,
   },
@@ -425,6 +425,7 @@ export default function QuizCompetition() {
     isTimerRunning: false,
     selectedAnswer: null,
     showAnswer: false,
+    isSkipped: false,
     gamePhase: "setup",
   })
 
@@ -474,7 +475,7 @@ export default function QuizCompetition() {
 
   const nextQuestion = useCallback(() => {
     if (gameState.currentQuestionIndex < questions.length - 1) {
-      // Move to next question, reset to first team
+      // Move to next question, reset to starting team for that round
       const nextTeamIndex = (gameState.currentQuestionIndex + 1) % 4
       setGameState((prev) => ({
         ...prev,
@@ -484,6 +485,7 @@ export default function QuizCompetition() {
         timeLeft: 60,
         selectedAnswer: null,
         showAnswer: false,
+        isSkipped: false,
         isTimerRunning: true,
       }))
     } else {
@@ -510,10 +512,11 @@ export default function QuizCompetition() {
         timeLeft: nextTimerDuration,
         selectedAnswer: null,
         showAnswer: false,
+        isSkipped: false,
         isTimerRunning: true,
       }))
     } else {
-      // All teams have tried, move to next question
+      // All teams have tried/passed, move to next question
       setTimeout(() => {
         nextQuestion()
       }, 2000)
@@ -527,6 +530,7 @@ export default function QuizCompetition() {
       ...prev,
       selectedAnswer: answerIndex,
       showAnswer: true,
+      isSkipped: false,
       isTimerRunning: false,
     }))
 
@@ -551,6 +555,23 @@ export default function QuizCompetition() {
     }
   }
 
+  // Skip / Pass button handler
+  const handleSkip = () => {
+    if (gameState.showAnswer || !gameState.isTimerRunning) return
+
+    setGameState((prev) => ({
+      ...prev,
+      selectedAnswer: null,
+      showAnswer: true,
+      isSkipped: true,
+      isTimerRunning: false,
+    }))
+
+    setTimeout(() => {
+      passToNextTeam()
+    }, 1500)
+  }
+
   const handleTimeUp = useCallback(() => {
     if (!gameState.isTimerRunning) return
 
@@ -558,6 +579,7 @@ export default function QuizCompetition() {
       ...prev,
       isTimerRunning: false,
       showAnswer: true,
+      isSkipped: false,
     }))
 
     setTimeout(() => {
@@ -593,7 +615,11 @@ export default function QuizCompetition() {
     }
 
     // If someone selected a wrong answer, highlight their selection red
-    if (optionIndex === gameState.selectedAnswer && gameState.selectedAnswer !== currentQuestion.correctAnswer) {
+    if (
+      gameState.selectedAnswer !== null &&
+      optionIndex === gameState.selectedAnswer &&
+      gameState.selectedAnswer !== currentQuestion.correctAnswer
+    ) {
       return "bg-red-500"
     }
 
@@ -637,7 +663,7 @@ export default function QuizCompetition() {
               <Users className="inline-block mr-2" />
               Nepal Police School Quiz Developed By <a href="https://punote.com" target="blank">Rajan Bhandari</a>
             </CardTitle>
-            <p className="text-lg text-gray-600">4 - Team Competition • 50 Questions • Turn-Based Gameplay</p>
+            <p className="text-lg text-gray-600">4 - Team Competition • {questions.length} Questions • Turn-Based Gameplay</p>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -671,19 +697,17 @@ export default function QuizCompetition() {
                     <li>• Original turn: 5 points</li>
                     <li>• First pass: 3 points</li>
                     <li>• Second/Final pass: 2 points</li>
-                    <li>• Wrong answer: 0 points</li>
+                    <li>• Wrong answer / Pass: 0 points</li>
                   </ul>
                 </div>
               </div>
             </div>
 
             <div className="text-center">
-              
               <Button onClick={startGame} size="lg" className="bg-indigo-600 hover:bg-indigo-700 px-8 py-3">
                 <Target className="mr-2" />
-                Start PPMSS Quiz Context
+                Start NPS Quiz Context
               </Button>
-              
             </div>
           </CardContent>
         </Card>
@@ -696,7 +720,6 @@ export default function QuizCompetition() {
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-yellow-50 to-orange-100 flex items-center justify-center p-4">
-        
         <Card className="w-full max-w-4xl">
           <CardHeader className="text-center">
             <CardTitle className="text-4xl font-bold text-orange-600 mb-4">
@@ -769,47 +792,49 @@ export default function QuizCompetition() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-100 p-4">
       <div className="max-w-7xl mx-auto">
         {/* Header with Progress */}
-       <div className="bg-white rounded-lg shadow p-4 mb-4">
-  <div className="flex flex-col lg:flex-row justify-between items-center space-y-3 lg:space-y-0">
-    <div className="text-center lg:text-left">
-      <img src="/og-image.png" alt="OG Image" className="h-12 w-32 object-contain mx-auto lg:mx-0" />
+        <div className="bg-white rounded-lg shadow p-4 mb-4">
+          <div className="flex flex-col lg:flex-row justify-between items-center space-y-3 lg:space-y-0">
+            <div className="text-center lg:text-left">
+              <img src="/og-image.png" alt="OG Image" className="h-12 w-32 object-contain mx-auto lg:mx-0" />
 
-      <h1 className="text-xl font-semibold text-slate-800 mt-2">
-        Nepal Police School Quiz  <a href="https://punote.com" target="_blank" className="underline text-blue-600">by Rajan Bhandari</a>
-      </h1>
+              <h1 className="text-xl font-semibold text-slate-800 mt-2">
+                Nepal Police School Quiz{" "}
+                <a href="https://punote.com" target="_blank" className="underline text-red-700">
+                  by Rajan Bhandari
+                </a>
+              </h1>
 
-      <div className="flex items-center justify-center lg:justify-start space-x-2 mt-1">
-        <Badge variant="outline" className="text-sm px-2 py-0.5">
-          Q {gameState.currentQuestionIndex + 1} / {questions.length}
-        </Badge>
-        <Progress value={((gameState.currentQuestionIndex + 1) / questions.length) * 100} className="w-24 h-1.5" />
-      </div>
-    </div>
+              <div className="flex items-center justify-center lg:justify-start space-x-2 mt-1">
+                <Badge variant="outline" className="text-sm px-2 py-0.5">
+                  Q {gameState.currentQuestionIndex + 1} / {questions.length}
+                </Badge>
+                <Progress value={((gameState.currentQuestionIndex + 1) / questions.length) * 100} className="w-24 h-1.5" />
+              </div>
+            </div>
 
-    <div className="flex items-center space-x-4">
-      <div className="text-center">
-        <div className={`text-lg font-semibold ${currentTeam.color.replace("bg-", "text-")} mb-0.5`}>
-          {currentTeam.name}
+            <div className="flex items-center space-x-4">
+              <div className="text-center">
+                <div className={`text-lg font-semibold ${currentTeam.color.replace("bg-", "text-")} mb-0.5`}>
+                  {currentTeam.name}
+                </div>
+                <Badge variant="secondary" className="text-xs px-2 py-0.5">
+                  {getPassLabel(gameState.passCount)} • {getPoints(gameState.passCount)} pts
+                </Badge>
+              </div>
+
+              <div className="text-center">
+                <div className={`text-2xl font-bold ${gameState.timeLeft <= 10 ? "text-red-500" : "text-green-500"}`}>
+                  <Timer className="inline-block mr-1 h-5 w-5" />
+                  {gameState.timeLeft}s
+                </div>
+                <Progress
+                  value={(gameState.timeLeft / getTimerDuration(gameState.passCount)) * 100}
+                  className="w-20 h-1 mt-0.5"
+                />
+              </div>
+            </div>
+          </div>
         </div>
-        <Badge variant="secondary" className="text-xs px-2 py-0.5">
-          {getPassLabel(gameState.passCount)} • {getPoints(gameState.passCount)} pts
-        </Badge>
-      </div>
-
-      <div className="text-center">
-        <div className={`text-2xl font-bold ${gameState.timeLeft <= 10 ? "text-red-500" : "text-green-500"}`}>
-          <Timer className="inline-block mr-1 h-5 w-5" />
-          {gameState.timeLeft}s
-        </div>
-        <Progress
-          value={(gameState.timeLeft / getTimerDuration(gameState.passCount)) * 100}
-          className="w-20 h-1 mt-0.5"
-        />
-      </div>
-    </div>
-  </div>
-</div>
-
 
         {/* Live Scoreboard */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -855,6 +880,19 @@ export default function QuizCompetition() {
               ))}
             </div>
 
+            {/* Pass / Skip Button */}
+            <div className="mt-6 flex justify-end">
+              <Button
+                onClick={handleSkip}
+                disabled={gameState.showAnswer || !gameState.isTimerRunning}
+                variant="outline"
+                className="border-amber-500 text-amber-700 hover:bg-amber-50 font-semibold"
+              >
+                <SkipForward className="mr-2 h-4 w-4" />
+                {gameState.passCount < 3 ? "Pass Question to Next Team" : "Skip Question"}
+              </Button>
+            </div>
+
             {gameState.showAnswer && (
               <div className="mt-6 p-4 bg-slate-100 rounded-lg">
                 <div className="flex items-center space-x-2 mb-2">
@@ -867,6 +905,17 @@ export default function QuizCompetition() {
                         Correct! {currentTeam.name} gets {getPoints(gameState.passCount)} points!
                       </span>
                     </div>
+                  ) : gameState.isSkipped ? (
+                    <div className="flex items-center text-amber-600">
+                      <div className="w-6 h-6 bg-amber-500 rounded-full flex items-center justify-center mr-2">
+                        <span className="text-white text-sm">→</span>
+                      </div>
+                      <span className="font-semibold">
+                        {gameState.passCount < 3
+                          ? `${currentTeam.name} passed. Passing to next team...`
+                          : `${currentTeam.name} passed. Moving to next question...`}
+                      </span>
+                    </div>
                   ) : (
                     <div className="flex items-center text-red-600">
                       <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center mr-2">
@@ -874,13 +923,14 @@ export default function QuizCompetition() {
                       </div>
                       <span className="font-semibold">
                         {gameState.passCount < 3
-                          ? "Wrong answer. Passing to next team..."
-                          : "Wrong answer. Moving to next question..."}
+                          ? "Wrong answer / Time up. Passing to next team..."
+                          : "Wrong answer / Time up. Moving to next question..."}
                       </span>
                     </div>
                   )}
                 </div>
-                {/* Only show correct answer if no one got it right and we've exhausted all teams */}
+
+                {/* Show correct answer if no one got it right and we've exhausted all teams */}
                 {gameState.passCount >= 3 && gameState.selectedAnswer !== currentQuestion.correctAnswer && (
                   <p className="text-sm text-gray-600">
                     <strong>Correct answer was:</strong> {String.fromCharCode(65 + currentQuestion.correctAnswer)}.{" "}
